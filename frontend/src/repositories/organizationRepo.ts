@@ -16,10 +16,17 @@ export const organizationRepo = {
         return readRoles(response);
     },
 
-    async createRole(employee: Employee, title: string): Promise<Role[]> {
+    async createRole(
+        employee: Employee,
+        title: string,
+        token: string
+    ): Promise<Role[]> {
         const response = await fetch("/api/roles", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`,
+            },
             body: JSON.stringify({ ...employee, title }),
         });
 

@@ -22,6 +22,10 @@ export function getDepartments(signal?: AbortSignal) {
     return employeeRepo.getDepartments(signal);
 }
 
-export function createEmployee(employee: Employee, departmentName: string) {
-    return employeeRepo.createEmployee(employee, departmentName);
+export function createEmployee(
+    employee: Employee,
+    departmentName: string,
+    token: string
+) {
+    return employeeRepo.createEmployee(employee, departmentName, token);
 }

@@ -1,5 +1,7 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import { clerkMiddleware } from "@clerk/express";
 import { employeeRoutes } from "./routes/employeeRoutes.js";
 import { organizationRoutes } from "./routes/organizationRoutes.js";
 
@@ -11,7 +13,9 @@ app.use("/api", (request, response, next) => {
     const origin = request.get("Origin");
 
     if (origin !== undefined && origin !== frontendOrigin) {
-        response.status(403).json({ errors: ["Origin not allowed."] });
+        response.status(403).json({
+            errors: ["Origin not allowed."],
+        });
         return;
     }
 
@@ -21,7 +25,11 @@ app.use("/api", (request, response, next) => {
 app.use("/api", cors({
     origin: frontendOrigin,
     methods: ["GET", "POST"],
-    allowedHeaders: ["Content-Type"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+}));
+
+app.use(clerkMiddleware({
+    authorizedParties: [frontendOrigin],
 }));
 
 app.use(express.json());
