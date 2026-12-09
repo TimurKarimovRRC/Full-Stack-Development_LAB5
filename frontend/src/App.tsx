@@ -10,6 +10,7 @@ import { Footer } from "./components/layout/footer/Footer";
 
 import { useEmployees } from "./hooks/useEmployees";
 
+
 export default function App() {
     const {
         departments,

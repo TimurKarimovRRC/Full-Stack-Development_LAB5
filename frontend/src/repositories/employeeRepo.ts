@@ -16,10 +16,17 @@ export const employeeRepo = {
         return readDepartments(response);
     },
 
-    async createEmployee(employee: Employee, departmentName: string): Promise<Department[]> {
+    async createEmployee(
+        employee: Employee,
+        departmentName: string,
+        token: string
+    ): Promise<Department[]> {
         const response = await fetch("/api/employees", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`,
+            },
             body: JSON.stringify({ ...employee, departmentName }),
         });
 

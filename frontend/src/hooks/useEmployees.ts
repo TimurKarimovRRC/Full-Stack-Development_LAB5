@@ -1,4 +1,6 @@
+
 import { useEffect, useState, type FormEvent } from "react";
+import { useAuth } from "@clerk/react";
 import type { Department } from "../types/department";
 import { useFormInput } from "./useFormInput";
 import * as employeeService from "../services/employeeService";
@@ -8,6 +10,8 @@ function errorMessage(error: unknown): string {
 }
 
 export function useEmployees() {
+    const { getToken } = useAuth();
+
     const [departments, setDepartments] = useState<Department[]>([]);
     const [errors, setErrors] = useState<string[]>([]);
 
@@ -36,6 +40,7 @@ export function useEmployees() {
         const nameCheck = firstName.validate((value) =>
             employeeService.validateInput(value, "firstName")
         );
+
         const departmentCheck = departmentName.validate((value) =>
             employeeService.validateInput(value, "departmentName")
         );
@@ -43,9 +48,16 @@ export function useEmployees() {
         if (!nameCheck.isValid || !departmentCheck.isValid) return;
 
         try {
+            const token = await getToken();
+
+            if (!token) {
+                throw new Error("You must be logged in.");
+            }
+
             const updated = await employeeService.createEmployee(
                 { firstName: firstName.value, lastName: lastName.value },
-                departmentName.value
+                departmentName.value,
+                token
             );
 
             setDepartments(updated);

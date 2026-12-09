@@ -1,4 +1,6 @@
+
 import { useEffect, useState, type FormEvent } from "react";
+import { useAuth } from "@clerk/react";
 import type { Role } from "../types/role";
 import { useFormInput } from "./useFormInput";
 import * as organizationService from "../services/organizationService";
@@ -8,6 +10,8 @@ function errorMessage(error: unknown): string {
 }
 
 export function useOrganization() {
+    const { getToken } = useAuth();
+
     const [roles, setRoles] = useState<Role[]>([]);
     const [errors, setErrors] = useState<string[]>([]);
 
@@ -44,9 +48,16 @@ export function useOrganization() {
         if (!nameCheck.isValid || !roleCheck.isValid) return;
 
         try {
+            const token = await getToken();
+
+            if (!token) {
+                throw new Error("You must be logged in.");
+            }
+
             const updatedRoles = await organizationService.createRole(
                 { firstName: firstName.value, lastName: lastName.value },
-                roleTitle.value
+                roleTitle.value,
+                token
             );
 
             setRoles(updatedRoles);

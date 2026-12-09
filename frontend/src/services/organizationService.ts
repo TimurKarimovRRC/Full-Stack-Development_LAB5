@@ -23,6 +23,10 @@ export function getRoles(signal?: AbortSignal) {
     return organizationRepo.getRoles(signal);
 }
 
-export function createRole(employee: Employee, title: string) {
-    return organizationRepo.createRole(employee, title);
+export function createRole(
+    employee: Employee,
+    title: string,
+    token: string
+) {
+    return organizationRepo.createRole(employee, title, token);
 }
