@@ -1,41 +1,71 @@
 
-import { useEffect, useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import { useAuth } from "@clerk/react";
-import type { Department } from "../types/department";
+import {
+    useQuery,
+    useMutation,
+    useQueryClient,
+} from "@tanstack/react-query";
+
+import type { Employee } from "../types/employee";
 import { useFormInput } from "./useFormInput";
 import * as employeeService from "../services/employeeService";
 
-function errorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : "Unable to contact the server.";
-}
-
 export function useEmployees() {
     const { getToken } = useAuth();
-
-    const [departments, setDepartments] = useState<Department[]>([]);
-    const [errors, setErrors] = useState<string[]>([]);
+    const queryClient = useQueryClient();
 
     const firstName = useFormInput();
     const lastName = useFormInput();
     const departmentName = useFormInput();
 
-    useEffect(() => {
-        const controller = new AbortController();
+    const departmentsQuery = useQuery({
+        queryKey: ["departments"],
+        queryFn: ({ signal }) =>
+            employeeService.getDepartments(signal),
+        staleTime: 60_000,
+    });
 
-        employeeService.getDepartments(controller.signal)
-            .then(setDepartments)
-            .catch((error: unknown) => {
-                if (!controller.signal.aborted) {
-                    setErrors([errorMessage(error)]);
-                }
+    const employeeMutation = useMutation({
+        mutationFn: async (input: {
+            employee: Employee;
+            departmentName: string;
+        }) => {
+            const token = await getToken();
+
+            if (!token) {
+                throw new Error("You must be logged in.");
+            }
+
+            return employeeService.createEmployee(
+                input.employee,
+                input.departmentName,
+                token
+            );
+        },
+
+        onSuccess: async (updatedDepartments) => {
+            await queryClient.cancelQueries({
+                queryKey: ["departments"],
             });
 
-        return () => controller.abort();
-    }, []);
+            queryClient.setQueryData(
+                ["departments"],
+                updatedDepartments
+            );
+
+            firstName.reset();
+            lastName.reset();
+            departmentName.reset();
+        },
+    });
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        setErrors([]);
+
+        if (employeeMutation.isPending) return;
+
+        employeeMutation.reset();
 
         const nameCheck = firstName.validate((value) =>
             employeeService.validateInput(value, "firstName")
@@ -47,27 +77,28 @@ export function useEmployees() {
 
         if (!nameCheck.isValid || !departmentCheck.isValid) return;
 
-        try {
-            const token = await getToken();
-
-            if (!token) {
-                throw new Error("You must be logged in.");
-            }
-
-            const updated = await employeeService.createEmployee(
-                { firstName: firstName.value, lastName: lastName.value },
-                departmentName.value,
-                token
-            );
-
-            setDepartments(updated);
-            firstName.reset();
-            lastName.reset();
-            departmentName.reset();
-        } catch (error) {
-            setErrors([errorMessage(error)]);
-        }
+        employeeMutation.mutate({
+            employee: {
+                firstName: firstName.value,
+                lastName: lastName.value,
+            },
+            departmentName: departmentName.value,
+        });
     }
 
-    return { departments, firstName, lastName, departmentName, errors, handleSubmit };
+    const departments = departmentsQuery.data ?? [];
+
+    const error =
+        employeeMutation.error ?? departmentsQuery.error;
+
+    const errors = error ? [error.message] : [];
+
+    return {
+        departments,
+        firstName,
+        lastName,
+        departmentName,
+        errors,
+        handleSubmit,
+    };
 }
